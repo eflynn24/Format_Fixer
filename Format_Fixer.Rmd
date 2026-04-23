@@ -1,0 +1,148 @@
+---
+title: "Format Fixer"
+output: pdf_document
+date: "2026-02-18"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Goal: Can formatting be fixed with a script?
+
+```{r}
+
+library(tidyverse)
+library(stringr)
+library(stringdist)
+
+Candidates <- read.csv("School_Front (3-30).csv")
+
+State <- Candidates$Permanent.State
+
+## Department 
+
+## Location 
+
+Candidates$Employment.Status.Interests ## Employment Type
+Candidates$Law.Explanation ## Does this affect hiring decision..
+
+```
+
+## Counts & frequencies
+```{r}
+
+Candidates %>%
+  filter(!is.na(Permanent.City), Permanent.City != "") %>%
+  count(Permanent.City, sort = TRUE)
+
+```
+
+## Clean text
+```{r}
+
+clean_text <- function(x) {
+  x %>%
+    str_to_lower() %>%
+    str_trim() %>%
+    str_replace_all("[[:punct:]]", "") %>%
+    str_squish()
+}
+
+```
+
+## Lookup table (most common mistakes)
+```{r}
+
+state_lookup <- c(
+  "ny" = "New York",
+  "new york" = "New York",
+  "new york state" = "New York"
+)
+
+```
+
+## Recode the value
+```{r}
+
+standardize_with_lookup <- function(x, lookup) {
+  cleaned <- clean_text(x)
+  recode(cleaned, !!!lookup, .default = cleaned)
+}
+
+```
+
+## Use Fuzzy Matching for the remaining mistakes (that are not addressed in the lookup table)
+```{r}
+
+fuzzy_match <- function(x, reference, max_dist = 2) {
+ 
+  sapply(x, function(val) {
+    
+    # Handle NA or empty values
+    if (is.na(val) || val == "") {
+      return(NA)
+    }
+    
+    distances <- stringdist::stringdist(val, reference)
+    
+    # Handle cases where distances contain NA
+    if (all(is.na(distances))) {
+      return(val)
+    }
+    
+    if (min(distances, na.rm = TRUE) <= max_dist) {
+      reference[which.min(distances)]
+    } else {
+      val
+    }
+  })
+}
+
+```
+
+```{r}
+
+standardize_column <- function(x, reference_values) {
+  cleaned <- clean_text(x)
+  fuzzy_match(cleaned, reference_values)
+}
+
+```
+
+## Use the lookup table, define valid states (reference list)
+```{r}
+
+Candidates$State_clean <- standardize_with_lookup(
+  Candidates$Permanent.State,
+  state_lookup
+)
+
+```
+
+## Valid answers
+```{r}
+
+valid_states <- c("new york")
+
+valid_city <- c("rochester")
+
+```
+
+# Fuzzy match remaining values
+```{r}
+
+Candidates$State_clean <- Candidates$Permanent.State %>%
+  standardize_with_lookup(state_lookup) %>%
+  fuzzy_match(valid_states)
+
+Candidates$State_clean <- stringr::str_to_title(Candidates$State_clean)
+
+# Compare before vs after
+data.frame(
+  original = Candidates$Permanent.State,
+  cleaned = Candidates$State_clean
+)
+
+```
+
