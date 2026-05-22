@@ -8,28 +8,21 @@ date: "2026-02-18"
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-## Goal: Can formatting be fixed with a script?
-
 ```{r}
 
 library(tidyverse)
 library(stringr)
 library(stringdist)
 
-Candidates <- read.csv("School_Front (3-30).csv")
-
+Candidates <- read.csv("Applicant_Data.csv")
 State <- Candidates$Permanent.State
-
-## Department 
-
-## Location 
-
-Candidates$Employment.Status.Interests ## Employment Type
-Candidates$Law.Explanation ## Does this affect hiring decision..
+Candidates$Employment.Status.Interests 
+Candidates$Law.Explanation
 
 ```
 
-## Counts & frequencies
+## Clean text
+
 ```{r}
 
 Candidates %>%
@@ -38,7 +31,6 @@ Candidates %>%
 
 ```
 
-## Clean text
 ```{r}
 
 clean_text <- function(x) {
@@ -54,11 +46,7 @@ clean_text <- function(x) {
 ## Lookup table (most common mistakes)
 ```{r}
 
-state_lookup <- c(
-  "ny" = "New York",
-  "new york" = "New York",
-  "new york state" = "New York"
-)
+state_lookup <- c()
 
 ```
 
@@ -72,21 +60,18 @@ standardize_with_lookup <- function(x, lookup) {
 
 ```
 
-## Use Fuzzy Matching for the remaining mistakes (that are not addressed in the lookup table)
+## For the remaining mistakes (that are not addressed in the lookup table)
 ```{r}
 
 fuzzy_match <- function(x, reference, max_dist = 2) {
  
   sapply(x, function(val) {
-    
-    # Handle NA or empty values
     if (is.na(val) || val == "") {
       return(NA)
     }
     
     distances <- stringdist::stringdist(val, reference)
-    
-    # Handle cases where distances contain NA
+  
     if (all(is.na(distances))) {
       return(val)
     }
@@ -110,7 +95,6 @@ standardize_column <- function(x, reference_values) {
 
 ```
 
-## Use the lookup table, define valid states (reference list)
 ```{r}
 
 Candidates$State_clean <- standardize_with_lookup(
@@ -120,16 +104,6 @@ Candidates$State_clean <- standardize_with_lookup(
 
 ```
 
-## Valid answers
-```{r}
-
-valid_states <- c("new york")
-
-valid_city <- c("rochester")
-
-```
-
-# Fuzzy match remaining values
 ```{r}
 
 Candidates$State_clean <- Candidates$Permanent.State %>%
@@ -138,11 +112,9 @@ Candidates$State_clean <- Candidates$Permanent.State %>%
 
 Candidates$State_clean <- stringr::str_to_title(Candidates$State_clean)
 
-# Compare before vs after
 data.frame(
   original = Candidates$Permanent.State,
   cleaned = Candidates$State_clean
 )
 
 ```
-
