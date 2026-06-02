@@ -17,8 +17,6 @@ Generates side-by-side comparisons of original and cleaned values
 tidyverse
 stringr
 stringdist
-Input
-Applicant_Data.csv
 
 **Workflow**
 Load applicant data.
